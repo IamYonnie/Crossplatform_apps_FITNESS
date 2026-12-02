@@ -28,11 +28,14 @@
   }
   .logo{ font-weight:800; font-size:clamp(1rem,3.4vw,1.35rem); letter-spacing:.02em; white-space:nowrap; }
   .logo span{ color:var(--accent); }
-  #btnSound, #btnDebug{
+  #btnSound, #btnDebug, #btnAR{
     background:var(--panel); color:var(--muted); border:1px solid var(--line);
     border-radius:10px; padding:.42rem .7rem; font-size:.95rem; cursor:pointer;
   }
   #btnSound:hover, #btnDebug:hover{ color:var(--text); border-color:var(--accent); }
+  #btnAR{ color:var(--accent); border-color:#31505e; }
+  #btnAR:hover{ color:var(--text); border-color:var(--accent); }
+  #btnAR.on{ color:var(--ok); border-color:var(--ok); }
   #btnDebug{ display:none; }
 
   /* Экран выбора */
@@ -145,6 +148,7 @@
     <div class="logo">ВИРТУАЛЬНЫЙ <span>ТРЕНЕР</span></div>
     <div style="display:flex;gap:.4rem;">
       <button id="btnSound" title="Звук вкл/выкл">🔔</button>
+      <button id="btnAR" title="Режим AR">🥽 AR</button>
       <button id="btnDebug" title="Найденные анимации">🎬</button>
     </div>
   </header>
@@ -299,10 +303,11 @@ const WORKOUTS = {
 
 /* Сцена, камера, рендер */
 const canvas = document.getElementById('c3d');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.xr.enabled = true;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0f1319);
@@ -382,7 +387,116 @@ function buildFloor(){
 
   scene.add(group);
 }
-buildFloor();
+/* Пол для обычной сцены */
+const floorGroup = buildFloor();
+
+/* WebXR, hit-test */
+const ar = {
+  supported: null,
+  session: null,
+  hitTestSource: null,
+  refSpace: null,
+  placed: false,
+  marker: null,
+};
+
+function buildMarker(){
+  const marker = new THREE.Mesh(
+    new THREE.RingGeometry(0.1, 0.13, 32).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0x4cc9f0, side: THREE.DoubleSide, transparent:true, opacity:.9 })
+  );
+  marker.matrixAutoUpdate = false;
+  marker.visible = false;
+  scene.add(marker);
+  return marker;
+}
+
+function setAREnvironment(on){
+  scene.background = on ? null : new THREE.Color(0x0f1319);
+  scene.fog = on ? null : new THREE.Fog(0x0f1319, 8, 18);
+  floorGroup.visible = !on;
+  ar.marker.visible = false;
+}
+
+async function toggleAR(){
+  if (ar.session){
+    ar.session.end().catch(()=>{});
+    return;
+  }
+  try {
+    const session = await navigator.xr.requestSession('immersive-ar', {
+      requiredFeatures: ['hit-test'],
+      optionalFeatures: ['local-floor', 'dom-overlay'],
+      domOverlay: { root: document.querySelector('.ui') }
+    });
+    ar.session = session;
+    session.addEventListener('end', () => {
+      ar.session = null; ar.hitTestSource = null; ar.refSpace = null;
+      ar.placed = false;
+      if (gltfKey && gltfAssets[gltfKey]) gltfAssets[gltfKey].model.position.set(0, 0, 0);
+      setAREnvironment(false);
+      ar.marker.visible = false;
+      $('btnAR').classList.remove('on');
+      toast('AR-режим выключен', 2200);
+    }, { once: true });
+
+    await renderer.xr.setSession(session);
+    await new Promise(r => requestAnimationFrame(r));
+    ar.refSpace = renderer.xr.getReferenceSpace()
+      || await session.requestReferenceSpace('local-floor');
+    const viewerSpace = await session.requestReferenceSpace('viewer');
+    ar.hitTestSource = await session.requestHitTestSource({ space: viewerSpace });
+
+    setAREnvironment(true);
+    ar.placed = false;
+    $('btnAR').classList.add('on');
+    toast('Наведите телефон на пол', 4200);
+  } catch (err){
+    toast('AR не запустился: ' + (err && err.message ? err.message : err), 5000);
+  }
+}
+
+function placeModelFromMarker(){
+  if (!ar.marker.visible) return;
+  const position = new THREE.Vector3();
+  const quaternion = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  ar.marker.matrix.decompose(position, quaternion, scale);
+
+  const target = (gltfKey && gltfAssets[gltfKey]) ? gltfAssets[gltfKey].model : mannequin.root;
+  target.position.copy(position);
+  target.quaternion.copy(quaternion);
+  ar.placed = true;
+}
+
+document.getElementById('btnAR').onclick = toggleAR;
+
+// ставим/переставляем модель
+renderer.domElement.addEventListener('click', () => { if (ar.session) placeModelFromMarker(); });
+const xrController = renderer.xr.getController(0);
+xrController.addEventListener('select', placeModelFromMarker);
+scene.add(xrController);
+
+/* Первичная проверка поддержки AR */
+(async () => {
+  const btn = document.getElementById('btnAR');
+  if (!window.isSecureContext){
+    btn.disabled = true; btn.textContent = 'AR: нужен HTTPS'; return;
+  }
+  if (!navigator.xr){
+    btn.disabled = true; btn.textContent = 'AR: нет WebXR'; return;
+  }
+  try {
+    ar.supported = await navigator.xr.isSessionSupported('immersive-ar');
+  } catch { ar.supported = false; }
+  if (!ar.supported){
+    btn.disabled = true;
+    btn.textContent = 'AR: не поддерживается';
+    btn.title = 'Откройте сайт на телефоне/в VR-эмуляторе Chrome в режиме immersive-ar';
+  }
+})();
+
+ar.marker = buildMarker();
 
 /* Персонаж*/
 let mixer = null;
@@ -857,16 +971,34 @@ function resize(){
 addEventListener('resize', resize);
 resize();
 
-function loop(ts){
+function loop(ts, frame){
   const dt = Math.min((ts - lastTs) / 1000 || 0, .05);
   lastTs = ts;
   tick(dt);
   character.update(dt);
-  controls.update();
-  renderer.render(scene, camera);
-  rafId = requestAnimationFrame(loop);
+  ar.marker.visible = false;
+  if (frame && ar.hitTestSource && ar.refSpace){
+    const results = frame.getHitTestResults(ar.hitTestSource);
+    if (results.length > 0){
+      const pose = results[0].getPose(ar.refSpace);
+      if (pose){
+        ar.marker.matrix.fromArray(pose.transform.matrix);
+        ar.marker.matrixWorldNeedsUpdate = true;
+        ar.marker.visible = true;
+        if (!ar.placed) placeModelFromMarker(); // авто-установка при первом наведении
+      }
+    }
+  }
+
+  if (renderer.xr.isPresenting){
+    renderer.render(scene, renderer.xr.getCamera());
+  } else {
+    controls.update();
+    renderer.render(scene, camera);
+  }
 }
-requestAnimationFrame(loop);
+renderer.xr.setReferenceSpaceType('local-floor');
+renderer.setAnimationLoop(loop);
 
 /* Счётчики упражнений на кнопках */
 for (const p in WORKOUTS){
