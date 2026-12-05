@@ -147,9 +147,9 @@
   <header>
     <div class="logo">ВИРТУАЛЬНЫЙ ТРЕНЕР</div>
     <div style="display:flex;gap:.4rem;">
-      <button id="btnSound" title="Звук вкл/выкл">Звук</button>
-      <button id="btnAR" title="Режим AR">AR</button>
-      <button id="btnDebug" title="Найденные анимации"></button>
+      <button id="btnSound" title="Звук вкл/выкл">🔔</button>
+      <button id="btnAR" title="Режим AR">🥽 AR</button>
+      <button id="btnDebug" title="Найденные анимации">🎬</button>
     </div>
   </header>
 
@@ -796,7 +796,7 @@ function chime(){ beep(660,.12); setTimeout(()=>beep(880,.15),140); }
 function buzzer(){ beep(220,.25,.3); setTimeout(()=>beep(180,.3,.3),260); }
 $('btnSound').onclick = () => {
   soundOn = !soundOn;
-  $('btnSound').textContent = soundOn ? 'Со звуком' : 'Без звука';
+  $('btnSound').textContent = soundOn ? '🔔' : '🔇';
 };
 
 let toastTimer;
@@ -927,7 +927,7 @@ function finishWorkout(){
   $('btnDebug').style.display = 'none';
   $('doneList').innerHTML =
     `<b>${workout.title}</b>: ${workout.exercises.length} упражнения по ${EXERCISE_SECONDS} c<br>` +
-    completed.map(n => + n).join('<br>');
+    completed.map(n => '💪🏻 ' + n).join('<br>');
   chime();
   character.play('idle');
 }
