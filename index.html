@@ -147,9 +147,9 @@
   <header>
     <div class="logo">ВИРТУАЛЬНЫЙ ТРЕНЕР</div>
     <div style="display:flex;gap:.4rem;">
-      <button id="btnSound" title="Звук вкл/выкл">🔔</button>
-      <button id="btnAR" title="Режим AR">🥽 AR</button>
-      <button id="btnDebug" title="Найденные анимации">🎬</button>
+      <button id="btnSound" title="Звук вкл/выкл">Звук</button>
+      <button id="btnAR" title="Режим AR">AR</button>
+      <button id="btnDebug" title="Найденные анимации"></button>
     </div>
   </header>
 
@@ -164,13 +164,13 @@
         <span class="ico"></span><span class="nm">Руки</span><span class="cnt" data-cnt="arms"></span>
       </button>
       <button class="part" data-part="legs">
-        <span class="ico"></span><span class="nm">Ноги</span><span class="cnt" data-cnt="legs"></span>
+        <span class="ico"></span>Ноги</span><span class="cnt" data-cnt="legs"></span>
       </button>
       <button class="part" data-part="abs">
-        <span class="ico"></span><span class="nm">Пресс</span><span class="cnt" data-cnt="abs"></span>
+        <span class="ico"></span>Пресс</span><span class="cnt" data-cnt="abs"></span>
       </button>
       <button class="part" data-part="full">
-        <span class="ico"></span><span class="nm">Всё тело</span><span class="cnt" data-cnt="full"></span>
+        <span class="ico"></span>Всё тело</span><span class="cnt" data-cnt="full"></span>
       </button>
     </div>
     <p class="footnote" id="modelNote">Модель персонажа подключается автоматически.</p>
@@ -376,17 +376,6 @@ function buildFloor(){
   spot.position.y = 0.005;
   group.add(spot);
 
-  // светящееся кольцо-подиум
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(1.45, 1.62, 64),
-    new THREE.MeshBasicMaterial({ color:0x4cc9f0, transparent:true, opacity:.5 })
-  );
-  ring.rotation.x = -Math.PI/2;
-  ring.position.y = 0.006;
-  group.add(ring);
-
-  scene.add(group);
-}
 /* Пол для обычной сцены */
 const floorGroup = buildFloor();
 
@@ -807,7 +796,7 @@ function chime(){ beep(660,.12); setTimeout(()=>beep(880,.15),140); }
 function buzzer(){ beep(220,.25,.3); setTimeout(()=>beep(180,.3,.3),260); }
 $('btnSound').onclick = () => {
   soundOn = !soundOn;
-  $('btnSound').textContent = soundOn ? '🔔' : '🔇';
+  $('btnSound').textContent = soundOn ? 'Со звуком' : 'Без звука';
 };
 
 let toastTimer;
@@ -938,7 +927,7 @@ function finishWorkout(){
   $('btnDebug').style.display = 'none';
   $('doneList').innerHTML =
     `<b>${workout.title}</b>: ${workout.exercises.length} упражнения по ${EXERCISE_SECONDS} c<br>` +
-    completed.map(n => '💪🏻 ' + n).join('<br>');
+    completed.map(n => + n).join('<br>');
   chime();
   character.play('idle');
 }
@@ -1017,7 +1006,7 @@ function finishLoading(){
 setTimeout(finishLoading, 6000);
 
 loadGLB('idle').then(status => {
-  document.getElementById('modelNote').textContent = `Файлы: ${ANIM_DIR}*${ANIM_EXT}`;
+  document.getElementById('modelNote');
   if (status === 'ok' && wantedKey === 'idle') showGLB('idle');
 });
 
