@@ -1017,7 +1017,7 @@ function finishLoading(){
 setTimeout(finishLoading, 6000);
 
 loadGLB('idle').then(status => {
-  document.getElementById('modelNote').textContent = `Файлы: ${ANIM_DIR}*${ANIM_EXT}`;
+  document.getElementById('modelNote');
   if (status === 'ok' && wantedKey === 'idle') showGLB('idle');
 });
 
