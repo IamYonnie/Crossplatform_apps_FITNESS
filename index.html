@@ -806,7 +806,7 @@ function chime(){ beep(660,.12); setTimeout(()=>beep(880,.15),140); }
 function buzzer(){ beep(220,.25,.3); setTimeout(()=>beep(180,.3,.3),260); }
 $('btnSound').onclick = () => {
   soundOn = !soundOn;
-  $('btnSound').textContent = soundOn ? 'Звук' : 'Нет звука';
+  $('btnSound').textContent = soundOn ? '🔊' : '🔇';
 };
 
 let toastTimer;
