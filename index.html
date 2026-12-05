@@ -598,7 +598,7 @@ const character = {
         showGLB(key);
       } else {
         showMannequin(key);
-        toast(`Файл «${ANIM_MAP[key]}${ANIM_EXT}» не найден в ${ANIM_DIR} — показывает манекен`, 3500);
+        toast(`Файл «${ANIM_MAP[key]}${ANIM_EXT}» не найден в ${ANIM_DIR} - показывает манекен`, 3500);
       }
     });
     if (gltfAssets[key]) showGLB(key);
@@ -806,7 +806,7 @@ function chime(){ beep(660,.12); setTimeout(()=>beep(880,.15),140); }
 function buzzer(){ beep(220,.25,.3); setTimeout(()=>beep(180,.3,.3),260); }
 $('btnSound').onclick = () => {
   soundOn = !soundOn;
-  $('btnSound').textContent = soundOn ? '🔔' : '🔇';
+  $('btnSound').textContent = soundOn ? 'Звук' : 'Нет звука';
 };
 
 let toastTimer;
